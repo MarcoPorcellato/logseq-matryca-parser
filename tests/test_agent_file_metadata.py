@@ -174,6 +174,36 @@ def _acl_diagnostic(stage: str, exit_code: int) -> str:
     )
 
 
+def test_acl_probe_timeout_is_bounded_and_private(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    executable = tmp_path / "System32/WindowsPowerShell/v1.0/powershell.exe"
+    executable.parent.mkdir(parents=True)
+    executable.touch()
+    monkeypatch.setenv("SYSTEMROOT", str(tmp_path))
+    monkeypatch.setenv("PSModulePath", "inherited")
+    calls: list[float] = []
+
+    def expire(
+        argv: list[str], *, capture_output: bool, check: bool, timeout: float, env: dict[str, str],
+    ) -> None:
+        calls.append(timeout)
+        assert argv[:4] == [str(executable), "-NoProfile", "-NonInteractive", "-Command"]
+        assert "Get-Acl -LiteralPath" in argv[4]
+        assert not any(key.upper() == "PSMODULEPATH" for key in env)
+        assert env["MATRyCA_TEST_ACL_PATH"] == str(tmp_path)
+        raise subprocess.TimeoutExpired(argv, timeout)
+
+    monkeypatch.setattr(subprocess, "run", expire)
+    with pytest.raises(pytest.fail.Exception, match="DACL.*30") as failure:
+        _windows_acl_records(tmp_path)
+    assert calls == [30]
+    report = str(failure.getrepr())
+    assert "powershell.exe" not in str(failure.value)
+    assert str(executable) not in report and "timed out after 30 seconds" in report
+    assert failure.value.__context__ is None
+
+
 def _windows_acl_records(path: Path) -> object:
     script = (
         "$ErrorActionPreference = 'Stop'; "
@@ -191,13 +221,19 @@ def _windows_acl_records(path: Path) -> object:
     # An inherited PowerShell 7 module path breaks Windows PowerShell 5.1 module autoload, so drop it.
     environment = {key: value for key, value in os.environ.items() if key.upper() != "PSMODULEPATH"}
     environment["MATRyCA_TEST_ACL_PATH"] = str(path)
-    result = subprocess.run(
-        [_windows_powershell(), "-NoProfile", "-NonInteractive", "-Command", script],
-        capture_output=True,
-        check=False,
-        timeout=10,
-        env=environment,
-    )
+    try:
+        result = subprocess.run(
+            [_windows_powershell(), "-NoProfile", "-NonInteractive", "-Command", script],
+            capture_output=True,
+            check=False,
+            timeout=30,
+            env=environment,
+        )
+    except subprocess.TimeoutExpired:
+        result = None
+    if result is None:
+        # Fail outside the handler: the chained exception contains the full command.
+        pytest.fail("Windows DACL inspection timed out after 30 seconds", pytrace=False)
     if result.returncode != 0:
         lines = result.stderr.decode(errors="replace").splitlines()
         marker = "matryca-acl-diagnostic"

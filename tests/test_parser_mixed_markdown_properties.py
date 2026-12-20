@@ -14,6 +14,7 @@ import json
 import re
 import shutil
 import stat
+import subprocess
 import sys
 import types
 from collections.abc import Callable, Iterator, Sequence
@@ -342,6 +343,44 @@ def _passes(result: composite.Result, case: composite.Case) -> bool:
         case.case_id, case.source_sha256, case.recipe,
     )
     return bound and _is_pass(result)
+
+
+def _refusal_category(error: ValueError) -> str:
+    if error.args == ("source context probe failed",):
+        probe = error.__cause__
+        if (
+            isinstance(probe, ValueError)
+            and probe.args == ("repository revision probe failed",)
+            and isinstance(probe.__cause__, subprocess.TimeoutExpired)
+        ):
+            return "revision-timeout"
+        return "context-failure"
+    if error.args == ("source context drift before child",):
+        return "source-drift"
+    if error.args == ("repository-local module origin check failed",):
+        return "module-origin"
+    return "unknown"
+
+
+class _LaunchObserver:
+    """Keep only an allowlisted reason until the unchanged summary has been recorded."""
+
+    def __init__(self, launch: Launch) -> None:
+        self.launch = launch
+        self.refusal: str | None = None
+
+    def __call__(
+        self, case: composite.Case, *, expected_context: dict[str, object] | None = None,
+    ) -> composite.Result:
+        try:
+            return self.launch(case, expected_context=expected_context)
+        except ValueError as error:
+            self.refusal = _refusal_category(error)
+            raise
+
+    def report_refusal(self) -> None:
+        if self.refusal is not None:
+            pytest.fail(f"S4b launch refused: {self.refusal}", pytrace=False)
 
 
 def run_selected(
@@ -1560,6 +1599,55 @@ def test_result_for_a_different_case_is_not_a_pass(selection: Selection) -> None
 
 
 @parser_free
+@pytest.mark.parametrize(("scenario", "category"), [
+    ("timeout", "revision-timeout"),
+    ("context", "context-failure"),
+    ("drift", "source-drift"),
+    ("origin", "module-origin"),
+    ("unknown", "unknown"),
+])
+def test_refusal_diagnostic_stays_out_of_summary(
+    selection: Selection, scenario: str, category: str, tmp_path: Path,
+) -> None:
+    sentinel = str(tmp_path / "private-command")
+    calls = 0
+
+    def refuse(
+        case: composite.Case, *, expected_context: dict[str, object] | None = None,
+    ) -> composite.Result:
+        nonlocal calls
+        calls += 1
+        if scenario == "timeout":
+            try:
+                try:
+                    raise subprocess.TimeoutExpired([sentinel], 1)
+                except subprocess.TimeoutExpired as timeout:
+                    raise ValueError("repository revision probe failed") from timeout
+            except ValueError as probe:
+                raise ValueError("source context probe failed") from probe
+        raise ValueError({
+            "context": "source context probe failed",
+            "drift": "source context drift before child",
+            "origin": "repository-local module origin check failed",
+            "unknown": sentinel,
+        }[scenario])
+
+    observer = _LaunchObserver(refuse)
+    outcome = run_selected(
+        selection.cases, binding=_BINDING, context=_CONTEXT, launch=observer,
+        check=_ScriptedCheck("intact", "intact"),
+    )
+    assert calls == outcome.attempted == outcome.launched == 1
+    assert outcome.stop_reason == "launch-refused" and outcome.results == ()
+    assert not outcome.qualified_success
+    assert sentinel not in json.dumps(_validated_summary(selection, outcome))
+    with pytest.raises(pytest.fail.Exception) as failure:
+        observer.report_refusal()
+    assert str(failure.value) == f"S4b launch refused: {category}"
+    assert sentinel not in str(failure.getrepr())
+
+
+@parser_free
 def test_launch_refusal_stops_without_a_result_or_second_launch(selection: Selection) -> None:
     outcome = run_selected(
         selection.cases, binding=_BINDING, context=_CONTEXT, launch=_refusing_launch,
@@ -1898,12 +1986,14 @@ def test_selected_mixed_markdown_recipes_pass_model_and_roundtrip_in_fresh_child
         return real_run(*args, **kwargs)
 
     monkeypatch.setattr(composite.subprocess, "run", spy)
-    invocation = execute_invocation(collect=_collect_without_parser)
+    observer = _LaunchObserver(composite.run_case)
+    invocation = execute_invocation(collect=_collect_without_parser, launch=observer)
     outcome, chosen, context = invocation.outcome, invocation.selection, invocation.context
     summary = None if invocation.summary is None else validate_summary(invocation.summary)
     if summary is not None and getattr(request.config.option, "xmlpath", None):
         # Evidence first, even for a failing run.
         record_testsuite_property("s4b_mixed_markdown_summary", json.dumps(summary, sort_keys=True))
+    observer.report_refusal()
     summary = _assert_complete_invocation(invocation)
     children = [argv for argv in argvs if argv[1:] == list(_WORKER_ARGV)]
     assert len(children) == outcome.launched and all(argv[0] == sys.executable for argv in children)
