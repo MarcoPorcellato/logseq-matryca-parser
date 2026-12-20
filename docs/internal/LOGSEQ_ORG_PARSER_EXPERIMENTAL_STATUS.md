@@ -8,9 +8,9 @@ audience: maintainers
 owner: logseq-matryca-parser
 authority: source_repository
 execution_mode: reviewed
-last_verified: 2026-10-28
-verified: 2026-10-28
-stale_after: 2026-11-27
+last_verified: 2026-12-20
+verified: 2026-12-20
+stale_after: 2027-03-20
 okf_profile: matryca_okf_inspired_quality
 okf_spec_version: null
 supersedes: null
@@ -25,9 +25,13 @@ superseded_by: null
 > informational row in the public support matrix records this boundary; it
 > does not promote the private entrypoints to a supported interface.
 
-The current implementation boundary was rechecked against the source on
-2026-10-28. Dated test, review, and release records below remain historical
-evidence for their named candidates and platforms.
+The 2026-12-20 source review reconfirmed the 2026-10-28 boundary. The
+[private reader](../../src/logseq_matryca_parser/_org_parser.py) and
+[focused tests](../../tests/test_org_parser.py) distinguish a retained
+construct from one the parser understands. For example, reaching the diagnostic
+limit yields a terminal marker and no document, not a successful partial parse.
+The explicit title and single-file restrictions still apply. This review does
+not extend the supported filesystems or renew the dated platform evidence below.
 
 ## Scope and API boundary
 
