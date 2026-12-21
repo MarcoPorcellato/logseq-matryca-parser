@@ -8,8 +8,8 @@ audience: maintainers
 owner: logseq-matryca-parser
 authority: source_repository
 execution_mode: reviewed
-last_verified: 2026-11-14
-verified: 2026-11-14
+last_verified: 2026-12-20
+verified: 2026-12-20
 stale_after: 2027-03-31
 okf_profile: matryca_okf_inspired_quality
 okf_spec_version: null
@@ -18,6 +18,16 @@ superseded_by: null
 ---
 
 # Documentation evolution log
+
+## 2026-12-20 — Documentation readiness after v1.11.4
+
+- Reconcile the [roadmap](ROADMAP_2026-2027.md) and [issue ledger](quality/OPEN_ISSUE_RECONCILIATION_2026-09-24.md)
+  with the published release and open work. Keep the October and September snapshots.
+- Separate Markdown assurance from graph lookup improvements and clarify
+  the experimental Org reader's limits. No new corpus or benchmark results.
+- Recheck the governance study, both migration and submission decisions,
+  and the metrics workflow's credentials, retry and archive boundaries.
+  This review does not certify external settings or change either decision.
 
 ## 2026-11-18 — v1.11.4 source preparation
 

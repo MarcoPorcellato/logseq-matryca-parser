@@ -8,9 +8,9 @@ audience: maintainers
 owner: logseq-matryca-parser
 authority: source_repository
 execution_mode: reviewed
-last_verified: 2026-10-25
-verified: 2026-10-25
-stale_after: 2026-11-24
+last_verified: 2026-12-20
+verified: 2026-12-20
+stale_after: 2027-01-19
 okf_profile: matryca_okf_inspired_quality
 okf_spec_version: null
 supersedes: docs/quality/ISSUE_RECONCILIATION_2026-08-06.md
@@ -19,7 +19,36 @@ superseded_by: null
 
 # Open GitHub issue reconciliation
 
-September 24 baseline; latest factual refresh: **2026-10-25 12:16 UTC**.
+September 24 baseline; latest factual refresh: **2026-12-20 UTC**.
+
+## December 20 reconciliation
+
+The paginated GitHub lists at [reviewed main](https://github.com/MarcoPorcellato/logseq-matryca-parser/commit/d836f8ea0646ff5c43628a664ddab058a64093d3)
+showed **32 open issues** excluding pull requests. The IDs match the October
+table exactly. Only #4 and #88 had assignees.
+The two open milestones group #108 and #111 (Parser Assurance)
+and #185 and #213 (evidence-gated improvements). Milestone membership is not
+assignment or approval. #104 is closed; #111 still needs separate cache and
+process decisions before revisiting the remaining extraction in #108.
+
+**Eight open PRs** were non-draft, with no assigned owners or submitted
+reviews. For the six retained heads, the October table below still gives
+the observed SHAs and check counts. The two newer heads are listed here.
+
+| PR | December observation | Next check |
+|---|---|---|
+| [#218](https://github.com/MarcoPorcellato/logseq-matryca-parser/pull/218) | Contributor tests for #152; no check rollup | Verify test coverage and check visibility before accepting #152. |
+| #250–#254 | Action updates; #251 has six failures | Recheck each head independently; a neutral check is not a pass. |
+| [#274](https://github.com/MarcoPorcellato/logseq-matryca-parser/pull/274) | Hatchling, `118d848848195605785c2cd0bc0f62f71c866141`: 3 success, 7 failure, 1 neutral | Review separately from the overlapping #235, closed without merge. |
+| [#281](https://github.com/MarcoPorcellato/logseq-matryca-parser/pull/281) | filelock, `b1b2d642c811ee8d7cd7b36a04f76ea0ae356edd`: 9 success, 1 failure, 1 neutral | [Documentation validation failed](https://github.com/MarcoPorcellato/logseq-matryca-parser/actions/runs/47697313273); require fresh checks, not an assumed fix. |
+
+#265 and #266 have merged. Neither those merges nor the current check counts
+establish readiness for the remaining PRs. The October and September records
+below retain their original scope, dates and proposed actions.
+
+## October 25 snapshot
+
+September 24 baseline; factual refresh: **2026-10-25 12:16 UTC**.
 
 The repository-scoped, read-only GitHub snapshot returned **32 open issues**
 and **nine open pull requests**. The observed main revision was

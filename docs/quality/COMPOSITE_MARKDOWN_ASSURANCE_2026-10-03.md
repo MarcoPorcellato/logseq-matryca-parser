@@ -8,9 +8,9 @@ audience: maintainers
 owner: logseq-matryca-parser
 authority: source_repository
 execution_mode: reviewed
-last_verified: 2026-11-14
-verified: 2026-11-14
-stale_after: 2026-12-05
+last_verified: 2026-12-20
+verified: 2026-12-20
+stale_after: 2027-03-20
 okf_profile: matryca_okf_inspired_quality
 okf_spec_version: null
 supersedes: null
@@ -21,10 +21,19 @@ superseded_by: null
 
 ## Current delivery and release status
 
-The v1.11.4 source changes graph reference scanning
-([#278](https://github.com/MarcoPorcellato/logseq-matryca-parser/pull/278)),
-not the Markdown parser. Focused regression tests cover resolution behavior and
-repeated lookup work. They do not rerun the official corpus or complete #111.
+**2026-12-20 review.** [Published v1.11.4](https://github.com/MarcoPorcellato/logseq-matryca-parser/releases/tag/v1.11.4)
+changes graph reference scanning, not Markdown parsing. In
+[#278](https://github.com/MarcoPorcellato/logseq-matryca-parser/pull/278),
+`LogseqGraph.get_broken_references()` checks direct IDs first and builds an
+alias index only when needed, for one scan. The [regressions](../../tests/test_block_reference_batch.py)
+cover repeated work and fallback for custom lookups and unusual IDs.
+They do not repeat the randomized campaigns below or the official corpus run.
+
+[#104](https://github.com/MarcoPorcellato/logseq-matryca-parser/issues/104)
+remains closed as completed for the selected cases. References to open work
+and unreleased slices below describe their original checkpoints. Neither the
+deterministic property tests nor the scan regressions establish exhaustive
+Markdown compatibility or the performance evidence required by #111.
 
 The v1.11.3 source line carries the agent-file safety correction and its native
 metadata/leaf regressions. It does not change Markdown parser semantics,

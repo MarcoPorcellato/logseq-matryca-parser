@@ -8,9 +8,9 @@ audience: maintainers
 owner: logseq-matryca-parser
 authority: source_repository
 execution_mode: reviewed
-last_verified: 2026-11-14
-verified: 2026-11-14
-stale_after: 2026-12-14
+last_verified: 2026-12-20
+verified: 2026-12-20
+stale_after: 2027-03-20
 okf_profile: matryca_okf_inspired_quality
 okf_spec_version: null
 supersedes: null
@@ -33,7 +33,7 @@ The 2026-08-19 deterministic official-profile audit of `docs/` reported 38
 findings. The following list is that historical snapshot, not a current count:
 
 - 35 documents without official-profile frontmatter;
-- two nested reserved `index.md` files whose current Matryca metadata conflicts
+- two nested reserved `index.md` files whose then-current Matryca metadata conflicted
   with the official rule that only the bundle-root index may have frontmatter;
 - one bundle-root `index.md` without `okf_version: "0.2"`.
 
@@ -44,6 +44,12 @@ conflict between profiles. A mechanical zero-finding rewrite is not a
 substitute for a coherent, reviewed bundle contract.
 
 ### Current source-profile state (2026-11-14)
+
+The 2026-12-20 review confirmed the index structure below against the
+[maintained paths](../maintained.toml) and [local checker](../../scripts/check_documentation.py).
+Local acceptance is not a compatibility decision by Matryca Knowledge.
+Bundle scope, a reviewed migration dry run, both audits on one revision and
+verification of the generated projection remain separate requirements.
 
 `docs/reference/index.md` and `docs/decisions/index.md` now have no frontmatter.
 The source checker deliberately accepts that reserved nested-index form and

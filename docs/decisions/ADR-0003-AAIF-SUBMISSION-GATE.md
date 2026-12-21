@@ -8,9 +8,9 @@ audience: maintainers
 owner: logseq-matryca-parser
 authority: source_repository
 execution_mode: reviewed
-last_verified: 2026-11-14
-verified: 2026-11-14
-stale_after: 2026-12-14
+last_verified: 2026-12-20
+verified: 2026-12-20
+stale_after: 2027-03-20
 okf_profile: matryca_okf_inspired_quality
 okf_spec_version: null
 supersedes: null
@@ -21,6 +21,13 @@ superseded_by: null
 
 The 2026-11-14 source review retains the NO-GO and reconsideration gate; it
 does not establish current legal, adoption, sponsorship or external qualification.
+
+On 2026-12-20 the [maintainer list](../../MAINTAINERS.md) still named one
+maintainer. The [release evidence policy](../reference/DEPENDENCY_LICENSE_POLICY.md)
+and [published v1.11.4 release](https://github.com/MarcoPorcellato/logseq-matryca-parser/releases/tag/v1.11.4)
+are relevant to the release gate. Publication alone cannot satisfy
+the dossier below. This review did not verify live repository protections,
+independent oversight, adoption, sponsorship or legal terms.
 
 ## Status and decision
 

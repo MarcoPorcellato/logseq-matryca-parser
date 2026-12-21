@@ -8,9 +8,9 @@ audience: maintainers
 owner: logseq-matryca-parser
 authority: source_repository
 execution_mode: reviewed
-last_verified: 2026-11-14
-verified: 2026-11-14
-stale_after: 2026-12-14
+last_verified: 2026-12-20
+verified: 2026-12-20
+stale_after: 2027-03-20
 okf_profile: matryca_okf_inspired_quality
 okf_spec_version: null
 supersedes: null
@@ -18,6 +18,17 @@ superseded_by: null
 ---
 
 # GitHub and AAIF repository readiness study
+
+**2026-12-20 repository review.** The [governance rules](../GOVERNANCE.md),
+[maintainer list](../MAINTAINERS.md), [support channels](../SUPPORT.md) and
+[AAIF alignment notes](AAIF_ALIGNMENT.md) now exist. The August proposals to
+create them are historical. The [public roadmap](ROADMAP_2026-2027.md) also
+records release evidence for M2. One named maintainer and a published package
+do not establish independent oversight, adoption, legal review or sponsorship.
+The 38 findings below are not a current audit: the source checker now accepts
+reserved nested indexes without frontmatter. Migration remains deferred under
+[ADR-0002](decisions/ADR-0002-OFFICIAL-OKF-V02-MIGRATION-GATE.md); submission
+remains NO-GO under [ADR-0003](decisions/ADR-0003-AAIF-SUBMISSION-GATE.md).
 
 **Scope of this record:** The observations, execution plan and handoff below
 describe the 2026-08-19 study checkpoint, not current repository or external
