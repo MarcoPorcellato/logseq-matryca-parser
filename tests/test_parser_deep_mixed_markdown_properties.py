@@ -478,7 +478,9 @@ def execute_invocation(
     check: Callable[[DriverBinding], str] = check_driver,
     starts: StartEvidence | None = None,
 ) -> Invocation:
-    binding, context = admit_driver(), composite._capture_source_context()
+    binding = admit_driver()
+    # Only the initial parent probe gets Windows startup headroom, never the workers.
+    context = composite._capture_source_context(revision_timeout=5.0 if sys.platform == "win32" else 1.0)
     status = driver_status(check, binding)
     if status != "intact":
         raise DriverProvenanceError("before-collection-" + status)
@@ -1173,6 +1175,26 @@ def test_summary_failure_preserves_first_outcome_context_and_zero_real_starts(
     assert invocation.outcome.actual_child_starts == 0
 
 
+@pytest.mark.parametrize(("platform", "limit"), [("win32", 5.0), ("linux", 1.0), ("darwin", 1.0)])
+def test_initial_revision_budget_is_parent_only(
+    monkeypatch: pytest.MonkeyPatch, platform: str, limit: float,
+) -> None:
+    budgets: list[float] = []
+
+    def refuse(*, timeout_seconds: float = 1.0) -> str:
+        budgets.append(timeout_seconds)
+        raise ValueError("repository revision probe failed")
+
+    monkeypatch.setattr(composite, "_revision", refuse)
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "platform", platform)
+        with pytest.raises(ValueError, match="source context probe failed"):
+            execute_invocation()
+        with pytest.raises(ValueError, match="source context probe failed"):
+            composite._capture_source_context()
+    assert budgets == [limit, 1.0]
+
+
 def test_missing_frozen_digest_retains_original_outcome_without_reprobe(
     chosen: Selection, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -1180,7 +1202,7 @@ def test_missing_frozen_digest_retains_original_outcome_without_reprobe(
     manifest = context["implementation_manifest"]
     assert isinstance(manifest, dict)
     del manifest["uv.lock"]
-    monkeypatch.setattr(composite, "_capture_source_context", lambda: context)
+    monkeypatch.setattr(composite, "_capture_source_context", lambda **_kwargs: context)
     invocation = execute_invocation(
         collect=lambda: chosen, launch=FakeLaunch(0, lambda r: replace(r, classification="timeout")),
     )

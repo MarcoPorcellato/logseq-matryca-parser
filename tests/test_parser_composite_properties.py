@@ -456,7 +456,7 @@ def test_campaign_stops_after_first_failed_child_and_cli_uses_nested_result(
                                case.source_bytes, "invariant_failure", "AssertionError", False, False)
 
     monkeypatch.setattr(composite, "run_case", fail_first)
-    monkeypatch.setattr(composite, "_revision", lambda: composite.BASELINE_REVISION)
+    monkeypatch.setattr(composite, "_revision", lambda **_kwargs: composite.BASELINE_REVISION)
     failed = composite.run_profile("smoke")
     assert len(seen) == 1
     assert failed["children_run"] == 1
@@ -520,7 +520,7 @@ def test_custom_seed_broad_campaign_stays_within_120_including_edges(
 
     monkeypatch.setattr(composite, "collect_recipes", collect)
     monkeypatch.setattr(composite, "run_case", parsed)
-    monkeypatch.setattr(composite, "_revision", lambda: composite.BASELINE_REVISION)
+    monkeypatch.setattr(composite, "_revision", lambda **_kwargs: composite.BASELINE_REVISION)
     receipt = composite.run_profile("broad", seed_value=target_seed)
     assert collection_calls == [(target_seed, 117)]
     assert receipt["child_budget"] == 120 and receipt["children_run"] == 120
@@ -539,7 +539,7 @@ def test_receipt_replay_binds_head_manifest_and_nested_identity(
     context = composite._capture_source_context()
     entry["worker_envelope"] = composite.worker_envelope(case, context)
     result_data = cast(dict[str, object], entry["result"])
-    monkeypatch.setattr(composite, "_revision", lambda: composite.BASELINE_REVISION)
+    monkeypatch.setattr(composite, "_revision", lambda **_kwargs: composite.BASELINE_REVISION)
     monkeypatch.setattr(composite, "run_case", lambda selected, **_kwargs: composite.Result(
         selected.case_id, selected.recipe.seed, selected.recipe, selected.source_sha256,
         selected.source_bytes, "parsed", None, True, True,
@@ -601,7 +601,7 @@ def test_exact_diagnostic_accepts_only_recorded_recipe_and_is_one_case(
                                "SemanticRoundtripMismatch", True, False)
 
     monkeypatch.setattr(composite, "run_case", failure)
-    monkeypatch.setattr(composite, "_revision", lambda: composite.BASELINE_REVISION)
+    monkeypatch.setattr(composite, "_revision", lambda **_kwargs: composite.BASELINE_REVISION)
     recipe = json.dumps(asdict(composite.Recipe.literal_example()), sort_keys=True)
     entry = composite.run_exact_diagnostic(recipe)
     assert len(attempts) == 1
@@ -700,7 +700,9 @@ def test_revision_probe_is_root_bound_and_invalid_head_fails_closed(
     monkeypatch.setattr(composite.subprocess, "run", probe)
     assert composite._revision(root) == "a" * 40
     assert seen[0]["cwd"] == root
-    assert cast(float, seen[0]["timeout"]) <= 1.0
+    assert seen[0]["timeout"] == 1.0
+    assert composite._revision(root, timeout_seconds=5.0) == "a" * 40
+    assert [call["timeout"] for call in seen] == [1.0, 5.0]
     assert "--show-toplevel" in cast(list[str], seen[0]["argv"])
     monkeypatch.setattr(
         composite.subprocess, "run",
@@ -718,15 +720,24 @@ def test_revision_probe_is_root_bound_and_invalid_head_fails_closed(
         )
         with pytest.raises(ValueError, match="revision"):
             composite._revision(root, required=True)
-    for error in (OSError("git unavailable"), subprocess.TimeoutExpired(["git"], 1.0)):
+    attempts: list[object] = []
+    for error in (
+        OSError("git unavailable"), subprocess.TimeoutExpired(["git"], 1.0),
+        subprocess.CalledProcessError(1, ["git"]),
+    ):
+        attempts.clear()
+
         def failed_probe(
             argv: list[str], _error: Exception = error, **_kwargs: object,
         ) -> subprocess.CompletedProcess[str]:
+            attempts.append(_kwargs["timeout"])
             raise _error
 
         monkeypatch.setattr(composite.subprocess, "run", failed_probe)
-        with pytest.raises(ValueError, match="revision probe"):
-            composite._revision(root, required=True)
+        for limit in (1.0, 5.0):
+            with pytest.raises(ValueError, match="revision probe"):
+                composite._revision(root, required=True, timeout_seconds=limit)
+        assert attempts == [1.0, 5.0]
 
 
 def test_schema_two_receipt_and_invalid_preflight_never_launch_child(
@@ -1242,7 +1253,7 @@ def test_manifest_rejects_root_and_nested_walk_failures_before_campaign(
         composite.implementation_manifest(root)
 
     calls: list[str] = []
-    monkeypatch.setattr(composite, "_revision", lambda: composite.BASELINE_REVISION)
+    monkeypatch.setattr(composite, "_revision", lambda **_kwargs: composite.BASELINE_REVISION)
     monkeypatch.setattr(composite, "runtime_descriptor", composite.runtime_descriptor)
     monkeypatch.setattr(composite, "implementation_manifest", lambda: _IMPLEMENTATION_MANIFEST(root))
     monkeypatch.setattr(composite, "run_case", lambda case, **_kwargs: calls.append(case.case_id))

@@ -771,14 +771,16 @@ def _valid_revision(value: object) -> bool:
     )
 
 
-def _revision(root: Path | None = None, *, required: bool = True) -> str:
+def _revision(
+    root: Path | None = None, *, required: bool = True, timeout_seconds: float = 1.0,
+) -> str:
     """Read exact HEAD from selected repository root under a bounded probe."""
     selected_root = (root or Path(__file__).resolve().parents[2]).resolve(strict=True)
     try:
         result = subprocess.run(
             ["git", "-C", str(selected_root), "rev-parse", "--show-toplevel", "HEAD"],
             cwd=selected_root, text=True,
-                                capture_output=True, check=True, timeout=1.0)
+                                capture_output=True, check=True, timeout=timeout_seconds)
     except (OSError, subprocess.SubprocessError) as error:
         if required:
             raise ValueError("repository revision probe failed") from error
@@ -908,10 +910,10 @@ def _validate_source_context(value: object) -> dict[str, object]:
     }
 
 
-def _capture_source_context() -> dict[str, object]:
+def _capture_source_context(*, revision_timeout: float = 1.0) -> dict[str, object]:
     try:
         context = {
-            "revision": _revision(),
+            "revision": _revision(timeout_seconds=revision_timeout),
             "implementation_manifest": implementation_manifest(),
             "runtime_descriptor": runtime_descriptor(),
         }
