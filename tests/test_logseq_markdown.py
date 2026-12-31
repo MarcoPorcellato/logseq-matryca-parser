@@ -456,3 +456,53 @@ class TestDetectTabSize:
         result = detect_tab_size_from_markdown(text, default=2)
         assert isinstance(result, int)
         assert result >= 1
+
+
+# ── empty and mixed block property values (issue #151) ──────────────────
+
+
+class TestFormatLogseqBlockPropertyLinesEdgeCases:
+    """Table-driven tests for ``format_logseq_block_property_lines`` edge cases."""
+
+    @pytest.mark.parametrize(
+        ("properties", "bullet_indent", "expected"),
+        [
+            ({}, "", []),
+            ({"status": ""}, "", ["  status:: "]),
+            ({"status": "   "}, "  ", ["    status::    "]),
+            ({"empty_list": []}, "", ["  empty_list::"]),
+            (
+                {"tags": ["", "alpha", "#beta", "[[gamma]]"]},
+                "",
+                ["  tags::", "    - ", "    - alpha", "    - beta", "    - gamma"],
+            ),
+            (
+                {"mixed": ["", 42, True, "ok"]},
+                "",
+                ["  mixed::", "    - ", "    - 42", "    - True", "    - ok"],
+            ),
+            (
+                {"label": "ready", "count": 7, "ratio": 2.5, "active": False},
+                "",
+                ["  label:: ready", "  count:: 7", "  ratio:: 2.5", "  active:: False"],
+            ),
+            (
+                {
+                    "id": "11111111-1111-1111-1111-111111111111",
+                    "logbook": ["CLOCK: [2026-01-01 Thu 10:00]"],
+                    "status": "done",
+                },
+                "  ",
+                ["    id:: 11111111-1111-1111-1111-111111111111", "    status:: done"],
+            ),
+        ],
+    )
+    def test_empty_and_mixed_block_property_values(
+        self,
+        properties: dict[str, Any],
+        bullet_indent: str,
+        expected: list[str],
+    ) -> None:
+        node = LogseqNode(uuid="n1", content="Block", properties=properties, indent_level=0)
+        assert format_logseq_block_property_lines(node, bullet_indent) == expected
+
