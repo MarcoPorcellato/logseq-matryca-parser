@@ -456,3 +456,110 @@ class TestDetectTabSize:
         result = detect_tab_size_from_markdown(text, default=2)
         assert isinstance(result, int)
         assert result >= 1
+
+
+# ── LOGBOOK drawer serialization cases (issue #134) ─────────────────────
+
+
+class TestLogbookDrawerSerialization:
+    """Table-driven public-surface tests for LOGBOOK drawer serialization."""
+
+    @pytest.mark.parametrize(
+        ("logbook_value", "expected_lines"),
+        [
+            (
+                [
+                    "CLOCK: [2026-01-01 Thu 09:00:00]--[2026-01-01 Thu 10:00:00] =>  01:00:00",
+                    "CLOCK: [2026-01-02 Fri 11:00:00]--[2026-01-02 Fri 12:00:00] =>  01:00:00",
+                ],
+                [
+                    "- Task",
+                    "  :LOGBOOK:",
+                    "  CLOCK: [2026-01-01 Thu 09:00:00]--[2026-01-01 Thu 10:00:00] =>  01:00:00",
+                    "  CLOCK: [2026-01-02 Fri 11:00:00]--[2026-01-02 Fri 12:00:00] =>  01:00:00",
+                    "  :END:",
+                ],
+            ),
+            (
+                ["", "CLOCK: [2026-01-01 Thu 09:00:00]", "   ", "CLOCK: [2026-01-02 Fri 10:00:00]"],
+                [
+                    "- Task",
+                    "  :LOGBOOK:",
+                    "  CLOCK: [2026-01-01 Thu 09:00:00]",
+                    "  CLOCK: [2026-01-02 Fri 10:00:00]",
+                    "  :END:",
+                ],
+            ),
+            (
+                [],
+                [
+                    "- Task",
+                    "  :LOGBOOK:",
+                    "  :END:",
+                ],
+            ),
+        ],
+    )
+    def test_logbook_drawer_entries_and_blank_filtering(
+        self,
+        logbook_value: Any,
+        expected_lines: list[str],
+    ) -> None:
+        page = LogseqPage(
+            title="LogbookPage",
+            raw_content="",
+            root_nodes=[
+                LogseqNode(
+                    uuid="t1",
+                    content="Task",
+                    properties={"logbook": logbook_value},
+                    indent_level=0,
+                )
+            ],
+        )
+        assert serialize_logseq_page(page, tab_size=2).splitlines() == expected_lines
+
+    def test_tuple_and_list_logbook_produce_identical_output(self) -> None:
+        entries = ["CLOCK: [2026-01-01 Thu 09:00:00]", "CLOCK: [2026-01-02 Fri 10:00:00]"]
+        page_list = LogseqPage(
+            title="P",
+            raw_content="",
+            root_nodes=[
+                LogseqNode(uuid="n1", content="Task", properties={"logbook": entries}, indent_level=0)
+            ],
+        )
+        page_tuple = LogseqPage(
+            title="P",
+            raw_content="",
+            root_nodes=[
+                LogseqNode(
+                    uuid="n1",
+                    content="Task",
+                    properties={"logbook": tuple(entries)},
+                    indent_level=0,
+                )
+            ],
+        )
+        assert serialize_logseq_page(page_list) == serialize_logseq_page(page_tuple)
+
+    @pytest.mark.parametrize("tab_size", [2, 4])
+    def test_drawer_indentation_aligns_with_owning_block(self, tab_size: int) -> None:
+        child_indent = " " * tab_size
+        drawer_indent = child_indent + "  "
+        child = LogseqNode(
+            uuid="c1",
+            content="Child task",
+            properties={"logbook": ["CLOCK: [2026-01-01 Thu 09:00:00]"]},
+            indent_level=1,
+            parent_id="r1",
+        )
+        root = LogseqNode(uuid="r1", content="Root", indent_level=0, children=[child])
+        page = LogseqPage(title="Nested", raw_content="", root_nodes=[root])
+        assert serialize_logseq_page(page, tab_size=tab_size).splitlines() == [
+            "- Root",
+            f"{child_indent}- Child task",
+            f"{drawer_indent}:LOGBOOK:",
+            f"{drawer_indent}CLOCK: [2026-01-01 Thu 09:00:00]",
+            f"{drawer_indent}:END:",
+        ]
+
