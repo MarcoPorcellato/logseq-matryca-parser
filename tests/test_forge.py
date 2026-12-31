@@ -394,5 +394,6 @@ class TestObsidianAnchorSuffixDeterminism:
         assert "- Target B ^deadbeef000000000000000000000002\n" in first_export
         assert "- Unreferenced block\n" in first_export
         assert "Unreferenced block ^" not in first_export
-        assert "[[AnchorPage#^deadbeef]]" in first_export
-        assert "[[AnchorPage#^deadbeef000000000000000000000002]]" in first_export
+        assert "- Refs: [[AnchorPage#^deadbeef]] and [[AnchorPage#^deadbeef000000000000000000000002]]" in first_export
+        assert f"(({ref_a}))" not in first_export
+        assert f"(({ref_b}))" not in first_export
