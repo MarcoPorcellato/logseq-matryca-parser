@@ -340,3 +340,59 @@ class TestJSONForgeVisitorNestedStack:
         data = visitor.get_data()
         assert "children" in data[0]
         assert data[0]["children"] == []
+
+
+# ── deterministic Obsidian anchor suffixes (issue #150) ─────────────────
+
+
+class TestObsidianAnchorSuffixDeterminism:
+    """Tests for deterministic anchor allocation with collision-prone block identities."""
+
+    def test_collision_prone_identities_get_distinct_deterministic_anchors(self) -> None:
+        ref_a = "aaaa0001-0000-0000-0000-000000000001"
+        ref_b = "aaaa0002-0000-0000-0000-000000000002"
+        target_a = LogseqNode(
+            uuid="deadbeef-0000-0000-0000-000000000001",
+            content="Target A",
+            clean_text="Target A",
+            indent_level=0,
+            source_uuid=ref_a,
+            synthetic_id=False,
+            properties={"id": ref_a},
+        )
+        target_b = LogseqNode(
+            uuid="deadbeef-0000-0000-0000-000000000002",
+            content="Target B",
+            clean_text="Target B",
+            indent_level=0,
+            source_uuid=ref_b,
+            synthetic_id=False,
+            properties={"id": ref_b},
+        )
+        unreferenced = LogseqNode(
+            uuid="99999999-0000-0000-0000-000000000003",
+            content="Unreferenced block",
+            clean_text="Unreferenced block",
+            indent_level=0,
+        )
+        referrer = LogseqNode(
+            uuid="88888888-0000-0000-0000-000000000004",
+            content=f"Refs: (({ref_a})) and (({ref_b}))",
+            clean_text=f"Refs: (({ref_a})) and (({ref_b}))",
+            indent_level=0,
+            block_refs=[ref_a, ref_b],
+        )
+
+        nodes = [target_a, target_b, unreferenced, referrer]
+        page_props = {"title": "AnchorPage"}
+
+        first_export = ForgeExporter.to_obsidian_markdown(nodes, page_props)
+        second_export = ForgeExporter.to_obsidian_markdown(nodes, page_props)
+
+        assert first_export == second_export
+        assert "- Target A ^deadbeef\n" in first_export
+        assert "- Target B ^deadbeef000000000000000000000002\n" in first_export
+        assert "- Unreferenced block\n" in first_export
+        assert "Unreferenced block ^" not in first_export
+        assert "[[AnchorPage#^deadbeef]]" in first_export
+        assert "[[AnchorPage#^deadbeef000000000000000000000002]]" in first_export
