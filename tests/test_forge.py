@@ -340,3 +340,64 @@ class TestJSONForgeVisitorNestedStack:
         data = visitor.get_data()
         assert "children" in data[0]
         assert data[0]["children"] == []
+
+
+# ── YAML frontmatter quoting tests (issue #149) ─────────────────────────
+
+
+class TestYamlFrontmatterQuoting:
+    """Table-driven tests for YAML frontmatter key/value quoting."""
+
+    @pytest.mark.parametrize(
+        ("props", "expected_line"),
+        [
+            ({"title": "PlainTitle"}, "title: PlainTitle"),
+            ({"status": "in_progress"}, "status: in_progress"),
+            ({"count": 42}, "count: 42"),
+            ({"ratio": 1.5}, "ratio: 1.5"),
+            ({"done": True}, "done: true"),
+            ({"empty_val": None}, "empty_val: null"),
+        ],
+    )
+    def test_plain_scalars_remain_unquoted(self, props: dict[str, object], expected_line: str) -> None:
+        header = _page_properties_to_yaml_frontmatter(props)
+        assert header == f"---\n{expected_line}\n---\n\n"
+
+    @pytest.mark.parametrize(
+        ("value", "expected_rendered"),
+        [
+            ("a: b", '"a: b"'),
+            ('say "hi"', '"say \\"hi\\""'),
+            ("back\\slash", "back\\slash"),
+            ('back\\"quote', '"back\\\\\\"quote"'),
+            ("line1\nline2", "|\n  line1\n  line2"),
+            ("true", '"true"'),
+            (" leading", '" leading"'),
+            ("trailing ", '"trailing "'),
+            ("tag #one", '"tag #one"'),
+            ("[a, b]", '"[a, b]"'),
+        ],
+    )
+    def test_special_values_render_deterministically(self, value: str, expected_rendered: str) -> None:
+        first = _page_properties_to_yaml_frontmatter({"note": value})
+        second = _page_properties_to_yaml_frontmatter({"note": value})
+        assert first == second
+        assert first == f"---\nnote: {expected_rendered}\n---\n\n"
+
+    @pytest.mark.parametrize(
+        ("key", "expected_key"),
+        [
+            ("normal_key-1", "normal_key-1"),
+            ("with space", '"with space"'),
+            ("key:colon", '"key:colon"'),
+            ("123numeric", '"123numeric"'),
+            ("dotted.key", '"dotted.key"'),
+            ("", '""'),
+        ],
+    )
+    def test_yaml_sensitive_property_keys_quoted_when_required(self, key: str, expected_key: str) -> None:
+        header = _page_properties_to_yaml_frontmatter({key: "val"})
+        assert header == f"---\n{expected_key}: val\n---\n\n"
+
+    def test_empty_properties_produce_no_frontmatter(self) -> None:
+        assert _page_properties_to_yaml_frontmatter({}) == ""
