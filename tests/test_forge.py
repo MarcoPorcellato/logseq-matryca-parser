@@ -356,6 +356,7 @@ class TestYamlFrontmatterQuoting:
             ({"count": 42}, "count: 42"),
             ({"ratio": 1.5}, "ratio: 1.5"),
             ({"done": True}, "done: true"),
+            ({"done": False}, "done: false"),
             ({"empty_val": None}, "empty_val: null"),
         ],
     )
