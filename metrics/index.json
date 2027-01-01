@@ -4,8 +4,9 @@
   "quarters": [
     "2026-Q2",
     "2026-Q3",
-    "2026-Q4"
+    "2026-Q4",
+    "2027-Q1"
   ],
   "legacy_migrated": true,
-  "updated_at": "2026-12-31"
+  "updated_at": "2027-01-01"
 }
